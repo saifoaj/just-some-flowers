@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+dist/
+
+# working notes stay on this machine
+notes/
