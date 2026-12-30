@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { bar, SONG, MIX, Groove, BEAT } from '../src/story/groove.js';
+const KEY = new Set([2, 4, 5, 7, 9, 10, 0]); // d minor
+test('every bar starts on the root, keeps a steady kick, and fits inside the bar', () => { for (let n = 0; n < 16; n++) { const e = bar(n); assert.equal(e.find(x => x.v === 'bass').n, SONG[n % 8][0]); assert.deepEqual(e.filter(x => x.v === 'kick').slice(0, 4).map(x => x.s), [0, 4, 8, 12]); assert.ok(e.every(x => Number.isInteger(x.s) && x.s >= 0 && x.s < 16)); } });
+test('nothing is out of tune: all in d minor, plus the c sharp that leads home', () => { for (let n = 0; n < 16; n++) for (const e of bar(n)) { const c = n % 8 === 7 ? new Set([...KEY, 1]) : KEY; if (['bass', 'lead', 'arp'].includes(e.v) && !e.by) assert.ok(c.has(e.n % 12), `bar ${n} ${e.v} ${e.n}`); if (e.chord) assert.ok(e.chord.every(k => c.has(k % 12)), `bar ${n} chord`); } });
+test('the same bar always plays the same way, and the tune answers itself', () => { assert.deepEqual(bar(3), bar(3)); assert.notDeepEqual(bar(0).filter(e => e.v === 'lead'), bar(8).filter(e => e.v === 'lead')); });
+test('waiting for the beat lands on the beat', () => { const g = Object.create(Groove.prototype); g.c = { currentTime: 10.3 }; g.t0 = null; assert.equal(g.till(), 0); g.t0 = 4; for (const [n, lead] of [[4, 0], [8, 2.3], [1, .1]]) { const x = (10.3 + g.till(n, lead) + lead - 4) / (n * BEAT); assert.ok(Math.abs(x - Math.round(x)) < 1e-6 || g.till(n, lead) === 0, `${x}`); } });
+test('each part of the story sets every player', () => { for (const m of Object.values(MIX)) assert.deepEqual(Object.keys(m).sort(), Object.keys(MIX.off).sort()); });

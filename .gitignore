@@ -4,3 +4,5 @@ dist/
 
 # working notes stay on this machine
 notes/
+
+.claude/
